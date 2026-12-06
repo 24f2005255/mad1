@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Rubrics, {{ exam.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.exams') }}" class="small">← Back to exams</a>
+<h2 class="mt-2">Rubrics: {{ exam.name }}</h2>
+<p class="text-muted">{{ exam.course.code }} · {{ exam.exam_type }} · Max marks {{ exam.max_score }}</p>
+
+{% if total == 100 %}
+  <div class="alert alert-success py-2">Total weightage: <strong>100%</strong> ✓ Ready for evaluation.</div>
+{% else %}
+  <div class="alert alert-warning py-2">Total weightage: <strong>{{ '%g' % total }}%</strong>. It must be exactly 100% before evaluation.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if exam.rubrics %}
+    <table class="table table-striped bg-white shadow-sm align-middle">
+      <thead class="table-dark">
+        <tr><th>Criterion</th><th>Max marks</th><th>Weightage</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for r in exam.rubrics %}
+        <tr>
+          <td>
+            {{ r.criteria }}
+            {% if r.description %}<div class="small text-muted">{{ r.description }}</div>{% endif %}
+          </td>
+          <td>{{ r.max_marks }}</td>
+          <td>{{ '%g' % r.weightage }}%</td>
+          <td class="text-end text-nowrap">
+            {% if r.scores %}
+              <span class="badge bg-secondary">In use</span>
+            {% else %}
+              <a href="{{ url_for('admin.edit_rubric', rubric_id=r.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="POST" action="{{ url_for('admin.delete_rubric', rubric_id=r.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="text-muted">No criteria yet. Add the first one →</p>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5 class="mb-3">Add criterion</h5>
+      <form method="POST">
+        <div class="mb-2">
+          <label class="form-label">Criterion</label>
+          <input type="text" name="criteria" class="form-control" placeholder="e.g. Presentation" required>
+        </div>
+        <div class="row">
+          <div class="col-6 mb-2">
+            <label class="form-label">Max marks</label>
+            <input type="number" name="max_marks" min="1" class="form-control" required>
+          </div>
+          <div class="col-6 mb-2">
+            <label class="form-label">Weightage %</label>
+            <input type="number" name="weightage" min="0.5" max="100" step="0.5" class="form-control" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea name="description" rows="2" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-dark w-100">Add</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

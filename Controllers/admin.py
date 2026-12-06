@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from model import db, Course, Exam, User, Slot, Booking
+from model import db, Course, Exam, User, Slot, Booking,Rubric
 from Controllers.decorators import role_required
 from datetime import datetime
 
@@ -211,4 +211,85 @@ def delete_exam(exam_id):
     db.session.commit()
     flash(f"Exam '{exam.name}' deleted", "success")
     return redirect(url_for("admin.exams"))
+#rubric
 
+def read_rubric_form(exam, current_rubric = None):
+    """Read + validate a rubric form for this exam. Returns (data, error)."""
+    f = request.form
+    data = {
+        "criteria": f.get("criteria", "").strip(),
+        "max_marks": f.get("max_marks", type = int),
+        "weightage": f.get("weightage", type = float),
+        "description": f.get("description", "").strip(),
+    }
+
+    if not data["criteria"]:
+        return data, "Criterion name is required"
+    if not data["max_marks"] or data["max_marks"] <= 0:
+        return data, "Max marks must be a positive whole number"
+    if data["weightage"] is None or data["weightage"] <= 0:
+        return data, "Weightage must be a positive number"
+
+    others = sum(r.weightage for r in exam.rubrics if r is not current_rubric)
+    if others + data["weightage"] > 100:
+        return data, f"Total weightage would be {others + data['weightage']:g}%. It can't exceed 100%"
+
+    return data, None
+
+@admin_bp.route("/exams/<int:exam_id>/rubrics", methods = ["GET", "POST"])
+@role_required("admin")
+def rubrics(exam_id):
+    exam = db.get_or_404(Exam, exam_id)
+
+    if request.method == "POST":
+        data, error = read_rubric_form(exam)
+        if error:
+            flash(error, "danger")
+            return redirect(url_for("admin.rubrics", exam_id = exam.id))
+
+        db.session.add(Rubric(exam_id = exam.id, **data))
+        db.session.commit()
+        flash(f"Criterion '{data['criteria']}' added", "success")
+        return redirect(url_for("admin.rubrics", exam_id = exam.id))
+
+    total = sum(r.weightage for r in exam.rubrics)
+    return render_template("admin/rubrics.html", exam = exam, total = total)
+
+@admin_bp.route("/rubrics/<int:rubric_id>/edit", methods = ["GET", "POST"])
+@role_required("admin")
+def edit_rubric(rubric_id):
+    rubric = db.get_or_404(Rubric, rubric_id)
+    exam = rubric.exam
+
+    if rubric.scores:
+        flash("This criterion has already been used in evaluations and can't be changed", "warning")
+        return redirect(url_for("admin.rubrics", exam_id = exam.id))
+
+    if request.method == "POST":
+        data, error = read_rubric_form(exam, current_rubric = rubric)
+        if error:
+            flash(error, "danger")
+            return redirect(url_for("admin.edit_rubric", rubric_id = rubric.id))
+
+        for field, value in data.items():
+            setattr(rubric, field, value)
+        db.session.commit()
+        flash(f"Criterion '{rubric.criteria}' updated", "success")
+        return redirect(url_for("admin.rubrics", exam_id = exam.id))
+
+    return render_template("admin/rubric_form.html", rubric = rubric, exam = exam)
+
+@admin_bp.route("/rubrics/<int:rubric_id>/delete", methods = ["POST"])
+@role_required("admin")
+def delete_rubric(rubric_id):
+    rubric = db.get_or_404(Rubric, rubric_id)
+    exam_id = rubric.exam_id
+
+    if rubric.scores:
+        flash("This criterion has already been used in evaluations and can't be deleted", "warning")
+        return redirect(url_for("admin.rubrics", exam_id = exam_id))
+
+    db.session.delete(rubric)
+    db.session.commit()
+    flash("Criterion deleted", "success")
+    return redirect(url_for("admin.rubrics", exam_id = exam_id))

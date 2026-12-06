@@ -27,7 +27,9 @@
       <td class="small">{{ e.booking_start.strftime('%d %b %H:%M') }}<br>→ {{ e.booking_end.strftime('%d %b %H:%M') }}</td>
       <td><span class="badge bg-info text-dark">{{ e.status }}</span></td>
       <td class="text-end text-nowrap">
+        <a href="{{ url_for('admin.rubrics', exam_id=e.id) }}" class="btn btn-sm btn-outline-dark">Rubrics ({{ e.rubrics|length }})</a>
         <a href="{{ url_for('admin.edit_exam', exam_id=e.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+        
         <form method="POST" action="{{ url_for('admin.delete_exam', exam_id=e.id) }}" class="d-inline">
           <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
         </form>
