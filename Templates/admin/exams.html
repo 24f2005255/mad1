@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Exams{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Examinations</h2>
+  <a href="{{ url_for('admin.new_exam') }}" class="btn btn-dark">+ New Exam</a>
+</div>
+
+{% if exams %}
+<div class="table-responsive">
+<table class="table table-striped bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr>
+      <th>Course</th><th>Exam</th><th>Type</th><th>Duration</th><th>Marks</th>
+      <th>Slot creation</th><th>Booking</th><th>Status</th><th class="text-end">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for e in exams %}
+    <tr>
+      <td>{{ e.course.code }}</td>
+      <td>{{ e.name }}</td>
+      <td>{{ e.exam_type }}</td>
+      <td>{{ e.duration }} min</td>
+      <td>{{ e.max_score }}</td>
+      <td class="small">{{ e.slot_start.strftime('%d %b %H:%M') }}<br>→ {{ e.slot_end.strftime('%d %b %H:%M') }}</td>
+      <td class="small">{{ e.booking_start.strftime('%d %b %H:%M') }}<br>→ {{ e.booking_end.strftime('%d %b %H:%M') }}</td>
+      <td><span class="badge bg-info text-dark">{{ e.status }}</span></td>
+      <td class="text-end text-nowrap">
+        <a href="{{ url_for('admin.edit_exam', exam_id=e.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+        <form method="POST" action="{{ url_for('admin.delete_exam', exam_id=e.id) }}" class="d-inline">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <p class="text-muted">No exams yet. Create a course first, then add exams.</p>
+{% endif %}
+{% endblock %}

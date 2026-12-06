@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if exam else 'New' }} Exam{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h3 class="mb-4">{{ 'Edit' if exam else 'New' }} Exam</h3>
+
+      {% if not courses %}
+        <div class="alert alert-warning">No active courses. <a href="{{ url_for('admin.new_course') }}">Create one first.</a></div>
+      {% endif %}
+
+      <form method="POST">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Course</label>
+            <select name="course_id" class="form-select" required>
+              {% for c in courses %}
+                <option value="{{ c.id }}" {{ 'selected' if exam and exam.course_id == c.id }}>{{ c.code }} — {{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Exam Name</label>
+            <input type="text" name="name" class="form-control" required value="{{ exam.name if exam else '' }}">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Type</label>
+            <select name="exam_type" class="form-select" required>
+              {% for t in types %}
+                <option value="{{ t }}" {{ 'selected' if exam and exam.exam_type == t }}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Duration (minutes)</label>
+            <input type="number" name="duration" min="1" class="form-control" required value="{{ exam.duration if exam else '' }}">
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Maximum Marks</label>
+            <input type="number" name="max_score" min="1" class="form-control" required value="{{ exam.max_score if exam else '' }}">
+          </div>
+        </div>
+
+        <h6 class="mt-2">Slot creation window (examiners)</h6>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Start</label>
+            <input type="datetime-local" name="slot_start" class="form-control" required
+                   value="{{ exam.slot_start.strftime(fmt) if exam else '' }}">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">End</label>
+            <input type="datetime-local" name="slot_end" class="form-control" required
+                   value="{{ exam.slot_end.strftime(fmt) if exam else '' }}">
+          </div>
+        </div>
+
+        <h6>Booking window (students)</h6>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Start</label>
+            <input type="datetime-local" name="booking_start" class="form-control" required
+                   value="{{ exam.booking_start.strftime(fmt) if exam else '' }}">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">End</label>
+            <input type="datetime-local" name="booking_end" class="form-control" required
+                   value="{{ exam.booking_end.strftime(fmt) if exam else '' }}">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select">
+            {% for s in statuses %}
+              <option value="{{ s }}" {{ 'selected' if (exam and exam.status == s) or (not exam and s == 'Draft') }}>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Use this to open/close slot creation and booking.</div>
+        </div>
+
+        <button type="submit" class="btn btn-dark w-100">Save</button>
+      </form>
+      <a href="{{ url_for('admin.exams') }}" class="d-block text-center mt-3">← Back to exams</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

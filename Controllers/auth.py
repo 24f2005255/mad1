@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from model import db, User, StudentProfile, ExaminerProfile
+from model import db, Course, Exam, User, Slot, Booking
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -25,7 +26,7 @@ def login():
 
         login_user(user)
         flash(f"Welcome, {user.name}", "success")
-        return redirect(url_for("home"))
+        return redirect(url_for(user.role + ".dashboard"))
         pass
     return render_template("auth/login.html")
 

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4">Admin Dashboard</h2>
+
+{% if pending %}
+<div class="alert alert-warning">
+  {{ pending }} examiner{{ 's' if pending != 1 }} waiting for approval.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  {% for label, value in stats.items() %}
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card text-center shadow-sm">
+      <div class="card-body">
+        <div class="display-6 fw-bold">{{ value }}</div>
+        <div class="text-muted small">{{ label }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h5 class="mb-3">Manage</h5>
+<div class="d-flex flex-wrap gap-2">
+  <a href="{{ url_for('admin.courses') }}" class="btn btn-dark">Courses</a>
+  <a href="{{ url_for('admin.exams') }}" class="btn btn-dark">Exams</a>
+</div>
+{% endblock %}
