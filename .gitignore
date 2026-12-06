@@ -1,0 +1,15 @@
+# virtual environment
+venv/
+
+# python cache
+__pycache__/
+*.pyc
+
+# database (recreated by db.create_all())
+instance/
+*.db
+
+# editor / OS junk
+.vscode/
+.DS_Store
+Thumbs.db

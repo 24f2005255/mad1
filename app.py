@@ -1,6 +1,9 @@
 from flask import Flask
 from flask_login import LoginManager
-from model import db, User
+import Controllers
+from model import User, db 
+from flask import render_template
+from Controllers.auth import auth_bp
 
 app = Flask(__name__)
 
@@ -15,6 +18,8 @@ login_manager.login_view = "login"
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
+login_manager.login_view = "auth.login"
+
 def seed_admin():
     existing = User.query.filter_by(role = "admin").first()
     if existing is None:
@@ -24,13 +29,15 @@ def seed_admin():
         db.session.commit()
         print("user created successfully.")
 
+app.register_blueprint(auth_bp)  
+
 with app.app_context():
     db.create_all()
     seed_admin()
 
 @app.route("/")
 def home():
-    return "Exam Managment is running"
+    return render_template("home.html")
 
 if __name__ == "__main__":
     app.run(debug=True)
