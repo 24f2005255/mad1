@@ -1,6 +1,38 @@
 {% extends "base.html" %}
 {% block title %}Examiner Dashboard{% endblock %}
 {% block content %}
-  <h2>Examiner Dashboard</h2>
-  <p class="text-muted">Your assigned exams, slots and pending evaluations will appear here.</p>
+<h2 class="mb-4">Examiner Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  {% for label, value in stats.items() %}
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm"><div class="card-body">
+      <div class="display-6 fw-bold">{{ value }}</div>
+      <div class="text-muted small">{{ label }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h5 class="mb-0">Upcoming slots</h5>
+  <a href="{{ url_for('examiner.exams') }}" class="btn btn-dark btn-sm">My exams</a>
+</div>
+{% if upcoming %}
+<ul class="list-group shadow-sm">
+  {% for s in upcoming %}
+  <li class="list-group-item d-flex justify-content-between align-items-center">
+    <div>
+      <strong>{{ s.exam.name }}</strong> <span class="text-muted small">({{ s.exam.course.code }})</span>
+      <div class="small text-muted">{{ s.start_time.strftime('%d %b %Y, %H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</div>
+    </div>
+    <a href="{{ url_for('examiner.slot_students', slot_id=s.id) }}" class="btn btn-sm btn-outline-dark">
+      {{ s.capacity - s.available_seats }}/{{ s.capacity }} booked
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+  <p class="text-muted">No upcoming slots.</p>
+{% endif %}
 {% endblock %}

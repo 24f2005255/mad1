@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Examiners, {{ exam.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.exams') }}" class="small">← Back to exams</a>
+<h2 class="mt-2">Assigned examiners: {{ exam.name }}</h2>
+<p class="text-muted">{{ exam.course.code }} · {{ exam.exam_type }} · Status: {{ exam.status }}</p>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% if exam.examiner_links %}
+    <ul class="list-group shadow-sm">
+      {% for link in exam.examiner_links %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          {{ link.examiner.user.name }}
+          <div class="small text-muted">{{ link.examiner.department }} · {{ link.examiner.user.email }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('admin.remove_assignment', link_id=link.id) }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="text-muted">No examiners assigned yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5 class="mb-3">Assign examiner</h5>
+      {% if available %}
+      <form method="POST">
+        <select name="examiner_id" class="form-select mb-3" required>
+          {% for p in available %}
+            <option value="{{ p.id }}">{{ p.user.name }} ({{ p.department }})</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-dark w-100">Assign</button>
+      </form>
+      {% else %}
+        <p class="text-muted mb-0">No approved examiners available.
+          <a href="{{ url_for('admin.examiners') }}">Approve examiners first</a></p>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

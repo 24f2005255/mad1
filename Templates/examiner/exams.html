@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My Exams{% endblock %}
+{% block content %}
+<a href="{{ url_for('examiner.dashboard') }}" class="small">← Dashboard</a>
+<h2 class="mt-2 mb-3">My assigned exams</h2>
+
+{% if links %}
+<table class="table table-striped bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr><th>Course</th><th>Exam</th><th>Type</th><th>Slot creation window</th><th>Status</th><th class="text-end"></th></tr>
+  </thead>
+  <tbody>
+    {% for link in links %}
+    {% set e = link.exam %}
+    <tr>
+      <td>{{ e.course.code }}</td>
+      <td>{{ e.name }}<div class="small text-muted">{{ e.duration }} min · {{ e.max_score }} marks</div></td>
+      <td>{{ e.exam_type }}</td>
+      <td class="small">{{ e.slot_start.strftime('%d %b %H:%M') }} → {{ e.slot_end.strftime('%d %b %H:%M') }}</td>
+      <td>
+        {% if slot_creation_open(e) %}
+          <span class="badge bg-success">Open for slots</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ e.status }}</span>
+        {% endif %}
+      </td>
+      <td class="text-end">
+        <a href="{{ url_for('examiner.slots', exam_id=e.id) }}" class="btn btn-sm btn-dark">My slots</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="text-muted">You haven't been assigned to any exams yet.</p>
+{% endif %}
+{% endblock %}

@@ -1,5 +1,6 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
-from model import db, Course, Exam, User, Slot, Booking,Rubric
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from model import db, Course, Exam, User, Slot, Booking, Rubric, ExaminerProfile, ExamExaminer
+
 from Controllers.decorators import role_required
 from datetime import datetime
 
@@ -293,3 +294,79 @@ def delete_rubric(rubric_id):
     db.session.commit()
     flash("Criterion deleted", "success")
     return redirect(url_for("admin.rubrics", exam_id = exam_id))
+
+def get_examiner_or_404(user_id):
+    user = db.get_or_404(User, user_id)
+    if user.role != "examiner":
+        abort(404)
+    return user
+
+@admin_bp.route("/examiners")
+@role_required("admin")
+def examiners():
+    all_examiners = User.query.filter_by(role = "examiner").order_by(User.is_approved, User.name).all()
+    return render_template("admin/examiners.html", examiners = all_examiners)
+
+@admin_bp.route("/examiners/<int:user_id>/approve", methods = ["POST"])
+@role_required("admin")
+def approve_examiner(user_id):
+    user = get_examiner_or_404(user_id)
+    user.is_approved = True
+    db.session.commit()
+    flash(f"{user.name} approved", "success")
+    return redirect(url_for("admin.examiners"))
+
+@admin_bp.route("/examiners/<int:user_id>/toggle-active", methods = ["POST"])
+@role_required("admin")
+def toggle_examiner(user_id):
+    user = get_examiner_or_404(user_id)
+    user.is_active = not user.is_active
+    db.session.commit()
+    state = "reactivated" if user.is_active else "deactivated"
+    flash(f"{user.name} {state}", "info")
+    return redirect(url_for("admin.examiners"))
+
+@admin_bp.route("/exams/<int:exam_id>/examiners", methods = ["GET", "POST"])
+@role_required("admin")
+def exam_examiners(exam_id):
+    exam = db.get_or_404(Exam, exam_id)
+
+    if request.method == "POST":
+        profile_id = request.form.get("examiner_id", type = int)
+        profile = db.session.get(ExaminerProfile, profile_id) if profile_id else None
+
+        if not profile or not profile.user.is_approved or not profile.user.is_active:
+            flash("Select an approved, active examiner", "danger")
+            return redirect(url_for("admin.exam_examiners", exam_id = exam.id))
+
+        if ExamExaminer.query.filter_by(exam_id = exam.id, examiner_id = profile.id).first():
+            flash(f"{profile.user.name} is already assigned", "warning")
+            return redirect(url_for("admin.exam_examiners", exam_id = exam.id))
+
+        db.session.add(ExamExaminer(exam_id = exam.id, examiner_id = profile.id))
+        db.session.commit()
+        flash(f"{profile.user.name} assigned to {exam.name}", "success")
+        return redirect(url_for("admin.exam_examiners", exam_id = exam.id))
+
+    assigned_ids = {link.examiner_id for link in exam.examiner_links}
+    eligible = (ExaminerProfile.query.join(User)
+                .filter(User.is_approved == True, User.is_active == True)
+                .order_by(User.name).all())
+    available = [p for p in eligible if p.id not in assigned_ids]
+    return render_template("admin/exam_examiners.html", exam = exam, available = available)
+
+@admin_bp.route("/assignments/<int:link_id>/remove", methods = ["POST"])
+@role_required("admin")
+def remove_assignment(link_id):
+    link = db.get_or_404(ExamExaminer, link_id)
+    exam_id = link.exam_id
+
+    if Slot.query.filter_by(exam_id = link.exam_id, examiner_id = link.examiner_id).first():
+        flash("This examiner already created slots for this exam. Reassign bookings first.", "warning")
+        return redirect(url_for("admin.exam_examiners", exam_id = exam_id))
+
+    db.session.delete(link)
+    db.session.commit()
+    flash("Examiner removed from exam", "success")
+    return redirect(url_for("admin.exam_examiners", exam_id = exam_id))
+
