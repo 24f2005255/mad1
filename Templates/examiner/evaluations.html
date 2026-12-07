@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Evaluations{% endblock %}
+{% block content %}
+<a href="{{ url_for('examiner.dashboard') }}" class="small">← Dashboard</a>
+<h2 class="mt-2 mb-3">Evaluations</h2>
+
+{% if bookings %}
+<table class="table table-striped bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr><th>Exam</th><th>Slot</th><th>Roll No</th><th>Student</th><th>Result</th><th class="text-end"></th></tr>
+  </thead>
+  <tbody>
+    {% for b in bookings %}
+    <tr>
+      <td>{{ b.exam.name }}<div class="small text-muted">{{ b.exam.course.code }}</div></td>
+      <td class="small">{{ b.slot.start_time.strftime('%d %b, %H:%M') }}</td>
+      <td>{{ b.student.roll_number }}</td>
+      <td>{{ b.student.user.name }}</td>
+      <td>
+        {% if not b.evaluation %}
+          <span class="badge bg-warning text-dark">Pending</span>
+        {% elif b.evaluation.is_published %}
+          <span class="badge bg-success">Published · {{ '%g' % b.evaluation.total }}/{{ b.exam.max_score }}</span>
+        {% else %}
+          <span class="badge bg-info text-dark">Draft · {{ '%g' % b.evaluation.total }}/{{ b.exam.max_score }}</span>
+        {% endif %}
+      </td>
+      <td class="text-end">
+        {% if not b.evaluation or not b.evaluation.is_published %}
+          <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}" class="btn btn-sm btn-dark">
+            {{ 'Continue' if b.evaluation else 'Evaluate' }}
+          </a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="text-muted">No students have booked your slots yet.</p>
+{% endif %}
+{% endblock %}

@@ -11,7 +11,7 @@
 {% if bookings %}
 <table class="table table-striped bg-white shadow-sm align-middle">
   <thead class="table-dark">
-    <tr><th>Roll No</th><th>Name</th><th>Department</th><th>Booked at</th><th>Status</th></tr>
+    <tr><th>Roll No</th><th>Name</th><th>Department</th><th>Booked at</th><th>Status</th><th class="text-end">Result</th></tr>
   </thead>
   <tbody>
     {% for b in bookings %}
@@ -21,6 +21,15 @@
       <td>{{ b.student.department }}</td>
       <td class="small">{{ b.booked_at.strftime('%d %b %H:%M') }}</td>
       <td>{{ b.status }}</td>
+      <td class="text-end">
+        {% if b.evaluation and b.evaluation.is_published %}
+          <span class="badge bg-success">{{ '%g' % b.evaluation.total }}/{{ slot.exam.max_score }}</span>
+        {% else %}
+          <a href="{{ url_for('examiner.evaluate', booking_id=b.id) }}" class="btn btn-sm btn-dark">
+            {{ 'Continue' if b.evaluation else 'Evaluate' }}
+          </a>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>

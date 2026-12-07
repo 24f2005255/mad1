@@ -1,8 +1,8 @@
 from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import current_user
-from model import db, Exam, Slot, Booking, ExamExaminer
 from Controllers.decorators import role_required
+from model import db, Exam, Slot, Booking, ExamExaminer, Evaluation, Score
 
 examiner_bp = Blueprint("examiner", __name__, url_prefix="/examiner")
 
@@ -172,3 +172,84 @@ def slot_students(slot_id):
     slot = my_slot_or_403(slot_id)
     bookings = [b for b in slot.bookings if b.status != "Cancelled"]
     return render_template("examiner/slot_students.html", slot=slot, bookings=bookings)
+
+# ---------- evaluation ----------
+
+def my_booking_or_403(booking_id):
+    booking = db.get_or_404(Booking, booking_id)
+    if booking.slot.examiner_id != my_profile().id:
+        abort(403)
+    return booking
+
+
+def compute_total(exam, marks):
+    percent = sum(marks[r.id] / r.max_marks * r.weightage for r in exam.rubrics)
+    return round(percent * exam.max_score / 100, 2)
+
+
+@examiner_bp.route("/evaluations")
+@role_required("examiner")
+def evaluations():
+    my_bookings = (Booking.query.join(Slot)
+                   .filter(Slot.examiner_id == my_profile().id, Booking.status != "Cancelled")
+                   .order_by(Slot.start_time).all())
+    return render_template("examiner/evaluations.html", bookings=my_bookings)
+
+
+@examiner_bp.route("/bookings/<int:booking_id>/evaluate", methods=["GET", "POST"])
+@role_required("examiner")
+def evaluate(booking_id):
+    booking = my_booking_or_403(booking_id)
+    exam = booking.exam
+    evaluation = booking.evaluation
+    rubrics = exam.rubrics
+    back = redirect(url_for("examiner.evaluations"))
+
+    if booking.status == "Cancelled":
+        flash("This booking was cancelled", "warning")
+        return back
+    if not rubrics or abs(sum(r.weightage for r in rubrics) - 100) > 0.01:
+        flash("This exam's rubric is incomplete (weightage must total 100%). Ask the admin.", "danger")
+        return back
+    if evaluation and evaluation.is_published:
+        flash("This result is already published and locked", "info")
+        return back
+
+    if request.method == "POST":
+        marks = {}
+        for r in rubrics:
+            value = request.form.get(f"score_{r.id}", type=float)
+            if value is None or not (0 <= value <= r.max_marks):
+                flash(f"{r.criteria}: enter marks between 0 and {r.max_marks}", "danger")
+                return redirect(url_for("examiner.evaluate", booking_id=booking.id))
+            marks[r.id] = value
+
+        if evaluation is None:
+            evaluation = Evaluation(booking_id=booking.id)
+            db.session.add(evaluation)
+            db.session.flush()
+
+        existing = {s.rubric_id: s for s in evaluation.scores}
+        for rubric_id, value in marks.items():
+            if rubric_id in existing:
+                existing[rubric_id].score = value
+            else:
+                db.session.add(Score(evaluation_id=evaluation.id, rubric_id=rubric_id, score=value))
+
+        publish = request.form.get("action") == "publish"
+        evaluation.total = compute_total(exam, marks)
+        evaluation.description = request.form.get("remarks", "").strip()
+        evaluation.evaluated_at = datetime.now()
+        evaluation.is_published = publish
+        booking.status = "Completed"
+        db.session.commit()
+
+        if publish:
+            flash(f"Result published: {evaluation.total:g}/{exam.max_score}", "success")
+        else:
+            flash("Draft saved (not visible to the student yet)", "info")
+        return back
+
+    current = {s.rubric_id: s.score for s in evaluation.scores} if evaluation else {}
+    return render_template("examiner/evaluate.html", booking=booking, exam=exam,
+                           rubrics=rubrics, current=current, evaluation=evaluation)

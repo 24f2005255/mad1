@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Evaluate{% endblock %}
+{% block content %}
+<a href="{{ url_for('examiner.evaluations') }}" class="small">← Evaluations</a>
+<h2 class="mt-2">Evaluate: {{ booking.student.user.name }}</h2>
+<p class="text-muted">
+  {{ booking.student.roll_number }} · {{ exam.name }} ({{ exam.course.code }}) ·
+  {{ booking.slot.start_time.strftime('%d %b %Y, %H:%M') }} · Out of {{ exam.max_score }}
+</p>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <form method="POST">
+        <table class="table align-middle">
+          <thead><tr><th>Criterion</th><th>Weightage</th><th style="width: 180px">Marks</th></tr></thead>
+          <tbody>
+            {% for r in rubrics %}
+            <tr>
+              <td>{{ r.criteria }}{% if r.description %}<div class="small text-muted">{{ r.description }}</div>{% endif %}</td>
+              <td>{{ '%g' % r.weightage }}%</td>
+              <td>
+                <div class="input-group">
+                  <input type="number" name="score_{{ r.id }}" class="form-control" required
+                         min="0" max="{{ r.max_marks }}" step="0.5"
+                         value="{{ '%g' % current[r.id] if r.id in current else '' }}">
+                  <span class="input-group-text">/ {{ r.max_marks }}</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <div class="mb-3">
+          <label class="form-label">Remarks / feedback</label>
+          <textarea name="remarks" rows="3" class="form-control">{{ evaluation.description if evaluation and evaluation.description else '' }}</textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" name="action" value="draft" class="btn btn-outline-dark flex-fill">Save draft</button>
+          <button type="submit" name="action" value="publish" class="btn btn-success flex-fill">Publish result</button>
+        </div>
+        <p class="small text-muted mt-2 mb-0">Publishing makes the result visible to the student and locks it.</p>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

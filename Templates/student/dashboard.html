@@ -1,6 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Student Dashboard{% endblock %}
 {% block content %}
-  <h2>Student Dashboard</h2>
-  <p class="text-muted">Available exams, your bookings and results will appear here.</p>
+<h2 class="mb-4">Student Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  {% for label, value in stats.items() %}
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm"><div class="card-body">
+      <div class="display-6 fw-bold">{{ value }}</div>
+      <div class="text-muted small">{{ label }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('student.exams') }}" class="btn btn-dark">Browse exams</a>
+  <a href="{{ url_for('student.bookings') }}" class="btn btn-dark">My bookings</a>
+  <a href="{{ url_for('student.results') }}" class="btn btn-dark">Results</a>
+  <a href="{{ url_for('student.profile') }}" class="btn btn-outline-dark">Profile</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <h5>Upcoming exams</h5>
+    {% if upcoming %}
+    <ul class="list-group shadow-sm">
+      {% for b in upcoming %}
+      <li class="list-group-item">
+        <strong>{{ b.exam.name }}</strong> <span class="text-muted small">({{ b.exam.course.code }})</span>
+        <div class="small text-muted">{{ b.slot.start_time.strftime('%d %b %Y, %H:%M') }} – {{ b.slot.end_time.strftime('%H:%M') }} · {{ b.slot.examiner.user.name }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted">No upcoming exams booked.</p>{% endif %}
+  </div>
+
+  <div class="col-lg-6">
+    <h5>Open for booking now</h5>
+    {% if open_exams %}
+    <ul class="list-group shadow-sm">
+      {% for e in open_exams %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <strong>{{ e.name }}</strong> <span class="text-muted small">({{ e.course.code }})</span>
+          <div class="small text-muted">Closes {{ e.booking_end.strftime('%d %b, %H:%M') }}</div>
+        </div>
+        <a href="{{ url_for('student.exam_detail', exam_id=e.id) }}" class="btn btn-sm btn-success">View slots</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted">Nothing open right now.</p>{% endif %}
+  </div>
+</div>
 {% endblock %}

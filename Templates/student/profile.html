@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h3 class="mb-4">My profile</h3>
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label">Name</label>
+          <input type="text" name="name" class="form-control" required value="{{ current_user.name }}">
+        </div>
+        <div class="row">
+          <div class="col-6 mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" value="{{ current_user.email }}" disabled>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label">Roll number</label>
+            <input type="text" class="form-control" value="{{ profile.roll_number }}" disabled>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Department</label>
+          <input type="text" name="department" class="form-control" required value="{{ profile.department }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">New password <small class="text-muted">(leave blank to keep current)</small></label>
+          <input type="password" name="new_password" minlength="6" class="form-control">
+        </div>
+        <button class="btn btn-dark w-100">Save</button>
+      </form>
+      <a href="{{ url_for('student.dashboard') }}" class="d-block text-center mt-3">← Dashboard</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
