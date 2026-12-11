@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<h2 class="mb-3">Students</h2>
+{% include "admin/_search.html" %}
+
+{% if students %}
+<table class="table table-striped bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr><th>ID</th><th>Name</th><th>Roll no.</th><th>Email</th><th>Department</th><th>Bookings</th></tr>
+  </thead>
+  <tbody>
+    {% for u in students %}
+    <tr>
+      <td>{{ u.id }}</td>
+      <td>{{ u.name }}<div class="small text-muted">@{{ u.username }}</div></td>
+      <td>{{ u.student_profile.roll_number if u.student_profile else '-' }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.student_profile.department if u.student_profile else '-' }}</td>
+      <td>{{ u.student_profile.bookings|length if u.student_profile else 0 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="text-muted">No students found.</p>
+{% endif %}
+
+<a href="{{ url_for('admin.dashboard') }}" class="small">← Back to dashboard</a>
+{% endblock %}

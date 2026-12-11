@@ -1,0 +1,5 @@
+<form method="GET" class="d-flex gap-2 mb-3" style="max-width: 420px;">
+  <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Search by name or ID">
+  <button type="submit" class="btn btn-dark">Search</button>
+  {% if q %}<a href="{{ request.path }}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+</form>

@@ -5,6 +5,7 @@
   <h2>Examinations</h2>
   <a href="{{ url_for('admin.new_exam') }}" class="btn btn-dark">+ New Exam</a>
 </div>
+{% include "admin/_search.html" %}
 
 {% if exams %}
 <div class="table-responsive">

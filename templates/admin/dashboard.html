@@ -26,8 +26,9 @@
 <div class="d-flex flex-wrap gap-2">
   <a href="{{ url_for('admin.courses') }}" class="btn btn-dark">Courses</a>
   <a href="{{ url_for('admin.exams') }}" class="btn btn-dark">Exams</a>
-  <div class="d-flex flex-wrap gap-2">
   <a href="{{ url_for('admin.examiners') }}" class="btn btn-dark">Examiners</a>
-</div>
+  <a href="{{ url_for('admin.students') }}" class="btn btn-dark">Students</a>
+  <a href="{{ url_for('admin.all_slots') }}" class="btn btn-dark">All Slots</a>
+  <a href="{{ url_for('admin.all_bookings') }}" class="btn btn-dark">All Bookings</a>
 </div>
 {% endblock %}

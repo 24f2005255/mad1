@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
-from model import db, Course, Exam, User, Slot, Booking, Rubric, ExaminerProfile, ExamExaminer
+from model import db, Course, Exam, User, Slot, Booking, Rubric, ExaminerProfile, ExamExaminer, StudentProfile
+from sqlalchemy import or_
 
 from Controllers.decorators import role_required
 from datetime import datetime
@@ -15,7 +16,7 @@ def dashboard():
         "Examiners": User.query.filter_by(role="examiner").count(),
         "Students": User.query.filter_by(role="student").count(),
         "Slots": Slot.query.count(),
-        "Bookings": Booking.query.filter_by(status="Booked").count(),
+        "Bookings": Booking.query.count(),
     }
     pending = User.query.filter_by(role="examiner", is_approved=False).count()
     return render_template("admin/dashboard.html", stats=stats, pending=pending)
@@ -156,8 +157,16 @@ def course_choices(current_course = None):
 @admin_bp.route("/exams")
 @role_required("admin")
 def exams():
-    all_exams = Exam.query.order_by(Exam.slot_start.desc()).all()
-    return render_template("admin/exams.html", exams = all_exams)
+    q = request.args.get("q", "").strip()
+    query = Exam.query.join(Course)
+    if q:
+        like = f"%{q}%"
+        conditions = [Exam.name.ilike(like), Course.code.ilike(like), Course.name.ilike(like)]
+        if q.isdigit():
+            conditions.append(Exam.id == int(q))
+        query = query.filter(or_(*conditions))
+    all_exams = query.order_by(Exam.slot_start.desc()).all()
+    return render_template("admin/exams.html", exams = all_exams, q = q)
 
 @admin_bp.route("/exams/new", methods = ["GET", "POST"])
 @role_required("admin")
@@ -304,8 +313,16 @@ def get_examiner_or_404(user_id):
 @admin_bp.route("/examiners")
 @role_required("admin")
 def examiners():
-    all_examiners = User.query.filter_by(role = "examiner").order_by(User.is_approved, User.name).all()
-    return render_template("admin/examiners.html", examiners = all_examiners)
+    q = request.args.get("q", "").strip()
+    query = User.query.filter_by(role = "examiner")
+    if q:
+        like = f"%{q}%"
+        conditions = [User.name.ilike(like), User.username.ilike(like), User.email.ilike(like)]
+        if q.isdigit():
+            conditions.append(User.id == int(q))
+        query = query.filter(or_(*conditions))
+    all_examiners = query.order_by(User.is_approved, User.name).all()
+    return render_template("admin/examiners.html", examiners = all_examiners, q = q)
 
 @admin_bp.route("/examiners/<int:user_id>/approve", methods = ["POST"])
 @role_required("admin")
@@ -370,3 +387,50 @@ def remove_assignment(link_id):
     flash("Examiner removed from exam", "success")
     return redirect(url_for("admin.exam_examiners", exam_id = exam_id))
 
+
+# ---------- view-only pages: students, slots, bookings ----------
+
+@admin_bp.route("/students")
+@role_required("admin")
+def students():
+    q = request.args.get("q", "").strip()
+    query = User.query.filter_by(role = "student").outerjoin(StudentProfile)
+    if q:
+        like = f"%{q}%"
+        conditions = [User.name.ilike(like), User.username.ilike(like),
+                      User.email.ilike(like), StudentProfile.roll_number.ilike(like)]
+        if q.isdigit():
+            conditions.append(User.id == int(q))
+        query = query.filter(or_(*conditions))
+    all_students = query.order_by(User.name).all()
+    return render_template("admin/students.html", students = all_students, q = q)
+
+@admin_bp.route("/slots")
+@role_required("admin")
+def all_slots():
+    q = request.args.get("q", "").strip()
+    query = (Slot.query.join(Exam).join(ExaminerProfile, Slot.examiner_id == ExaminerProfile.id)
+             .join(User, ExaminerProfile.user_id == User.id))
+    if q:
+        like = f"%{q}%"
+        conditions = [Exam.name.ilike(like), User.name.ilike(like)]
+        if q.isdigit():
+            conditions.append(Slot.id == int(q))
+        query = query.filter(or_(*conditions))
+    slots = query.order_by(Slot.start_time.desc()).all()
+    return render_template("admin/slots.html", slots = slots, q = q)
+
+@admin_bp.route("/bookings")
+@role_required("admin")
+def all_bookings():
+    q = request.args.get("q", "").strip()
+    query = (Booking.query.join(Exam).join(StudentProfile, Booking.student_id == StudentProfile.id)
+             .join(User, StudentProfile.user_id == User.id))
+    if q:
+        like = f"%{q}%"
+        conditions = [Exam.name.ilike(like), User.name.ilike(like), StudentProfile.roll_number.ilike(like)]
+        if q.isdigit():
+            conditions.append(Booking.id == int(q))
+        query = query.filter(or_(*conditions))
+    bookings = query.order_by(Booking.booked_at.desc()).all()
+    return render_template("admin/bookings.html", bookings = bookings, q = q)
